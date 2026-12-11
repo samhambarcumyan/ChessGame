@@ -1,77 +1,163 @@
-# Chess Game
 
-Online chess you can play with a friend in the browser. One person creates a game, sends the link, and you play in real time.
+# ♟️ ChessGame — Real-Time Multiplayer Chess
 
-I started this as a console app to practice OOP in C#, then a WPF board, and eventually turned it into a proper online game with ASP.NET Core, SignalR and Blazor WebAssembly.
+A real-time multiplayer chess application built with C#, .NET 10, ASP.NET Core, SignalR, and Blazor WebAssembly.
 
-![Game screenshot](docs/screenshot.jpg)
+The project demonstrates object-oriented programming, layered architecture, real-time client-server communication, and automated testing.
 
-## What it can do
+## Technology Stack
 
-- Real-time games over SignalR: create a room, share the link or the 6-character code, play
-- All chess rules: castling, en passant, promotion, check, checkmate, stalemate
-- Automatic draws: threefold repetition, the 50-move rule, insufficient material
-- Time controls (1+0, 3+2, 5+0, 10+0, 15+10, 30+0, or no clock) with increment
-- Resign, offer/accept a draw, rematch (colors swap)
-- If you refresh the page or lose connection you get back into your game. If you're gone for more than 60 seconds, you lose
-- Spectators: if a game is full, the link opens it in watch mode
-- List of open games on the home page
-- Click-to-move or drag & drop, legal move hints, last move highlight
-- Works on mobile, light and dark theme
+![C#](https://img.shields.io/badge/C%23-239120?style=for-the-badge)
+![.NET](https://img.shields.io/badge/.NET_10-512BD4?style=for-the-badge)
+![ASP.NET Core](https://img.shields.io/badge/ASP.NET_Core-512BD4?style=for-the-badge)
+![Blazor](https://img.shields.io/badge/Blazor-512BD4?style=for-the-badge)
+![SignalR](https://img.shields.io/badge/SignalR-0078D4?style=for-the-badge)
+![xUnit](https://img.shields.io/badge/xUnit-25A162?style=for-the-badge)
 
-## How it works
+## Application Preview
 
-The server is the only source of truth. The browser can show legal moves instantly because it runs the same rules library, but every move is checked again on the server before it counts. Clocks are also measured on the server, so a slow or modified client can't cheat time.
+![ChessGame Preview](docs/screenshot.jpg)
 
-```
-ChessGame.Logic         domain: board, pieces, rules, FEN/SAN. No dependencies
-ChessGame.Contracts     messages shared by server and client (DTOs, enums, hub interface)
-ChessGame.Server        ASP.NET Core host: game rooms, clocks, thin SignalR hub
-ChessGame.Web           Blazor WebAssembly client
-ChessGame.Logic.Tests   rules tests, including perft
-ChessGame.Server.Tests  game room tests: turns, clocks, timeouts, draws, rematch
-```
+## Features
 
-Dependencies only point inwards: `Server` and `Web` know about `Logic` and `Contracts`, but `Logic` knows nothing about the web, SignalR or the UI language.
+- Real-time multiplayer chess
+- Game rooms and invitation links
+- Server-side move validation
+- Check and checkmate detection
+- Stalemate and automatic draws
+- Castling, en passant, and pawn promotion
+- Multiple time controls
+- Player reconnection support
+- Spectator mode
+- Draw offers and resignation
+- Rematch functionality
+- Light and dark themes
+- Responsive user interface
 
-A few details I care about:
+## Project Architecture
 
-- **Move generation is tested with perft.** Perft counts every possible position a few moves deep and compares it to known numbers. If castling, en passant or pins are even slightly wrong, the count is off. The engine matches the reference numbers for the standard test positions (e.g. 197,281 positions at depth 4 from the start).
-- **Each piece is its own class** (`Pawn`, `Knight`, `King`...) that knows how it moves. `GameState` handles king safety and game end; FEN and SAN have their own classes.
-- **The hub is just an adapter.** It validates input, calls `GameRoom` and broadcasts the result. All game rules (turns, clocks, draws, rematch) live in `GameRoom`, which takes the current time as a parameter, so it's easy to unit test.
-- **Errors are codes, not text.** The engine and server return things like `MoveError.LeavesKingInCheck`; the client decides how to say it. The UI is in Armenian, but the backend doesn't care.
-- **Rooms are thread-safe**, so two moves arriving at the same moment can't break a game. A background service checks clocks, handles abandoned games and removes old rooms.
-- **Players are identified by a random token** stored in the browser tab, not by the connection. That's how reconnecting puts you back in your seat.
+The application consists of six projects, each responsible for a specific part of the system.
 
-## Running it locally
+| Project | Responsibility |
+|---|---|
+| ChessGame.Logic | Chess engine, domain models, and game rules |
+| ChessGame.Contracts | Shared DTOs, enums, and communication contracts |
+| ChessGame.Server | Server-side functionality and SignalR hubs |
+| ChessGame.Web | Blazor WebAssembly frontend |
+| ChessGame.Logic.Tests | Chess engine unit tests |
+| ChessGame.Server.Tests | Server-side game room tests |
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+## Engineering Concepts
+
+- Object-Oriented Programming (OOP)
+- Separation of Concerns
+- Layered Architecture
+- Dependency Injection
+- Abstraction and Encapsulation
+- Inheritance and Polymorphism
+- Asynchronous Programming
+- Real-Time Communication
+- Thread Safety
+- Unit Testing
+- Client-Server Architecture
+- Git Version Control
+
+## Backend
+
+The backend is built with ASP.NET Core and SignalR.
+
+It manages game rooms, validates player moves, synchronizes game states, handles chess clocks, and broadcasts updates to connected clients.
+
+The server acts as the authoritative source of game state, preventing invalid client-side moves.
+
+Game state is stored in memory.
+
+## Frontend
+
+The frontend is built with Blazor WebAssembly and provides an interactive chessboard, game room management, real-time updates, and responsive gameplay.
+
+Communication between the client and server is handled through SignalR.
+
+## Testing
+
+The project includes automated tests using xUnit.
+
+Test coverage includes:
+
+- Chess movement rules
+- Legal and illegal moves
+- Checkmate and stalemate
+- Special chess moves
+- Game room management
+- Player reconnection
+- Time controls
+- Draw and rematch functionality
+- FEN and SAN notation
+- Perft move generation verification
+
+## Getting Started
+
+### Requirements
+
+- .NET 10 SDK
+- Visual Studio or Visual Studio Code
+- Git
+
+### Installation
 
 ```bash
-git clone https://github.com/Levon229/ChessGame.git
+git clone https://github.com/samhambarcumyan/ChessGame.git
 cd ChessGame
+dotnet restore
+dotnet build
+```
+
+### Run the Application
+
+```bash
 dotnet run --project ChessGame.Server --launch-profile http
 ```
 
-Open http://localhost:5207, create a game, then open the link in a second tab (or send it to someone on your network) to play the other side.
+Open the application in your browser:
 
-Run the tests:
+http://localhost:5207
+
+### Run Tests
 
 ```bash
 dotnet test
 ```
 
-## Tech
+## Future Improvements
 
-C# / .NET 10, ASP.NET Core, SignalR, Blazor WebAssembly, xUnit. No database: games live in memory, so restarting the server ends them.
+- User authentication and authorization
+- Database integration with Entity Framework Core
+- Player profiles and statistics
+- Rating and ranking system
+- Game history
+- AI chess opponent
+- Cloud deployment
 
-## Ideas for later
+## Repository Maintainer
 
-- Accounts and ratings
-- Saving finished games and exporting PGN
-- Premoves and sounds
-- A simple bot to play against
+**Sam Hambardzumyan**
+
+Junior C# / .NET Developer
+
+[GitHub Profile](https://github.com/samhambarcumyan)
+
+## Credits
+
+Original project developed by
+[Levon Manukyan](https://github.com/Levon229).
+
+[Original Repository](https://github.com/Levon229/ChessGame)
 
 ---
 
-Made by [Levon Manukyan](https://github.com/Levon229)
+Built with C# and .NET.
+
+## Developers
+
+- [Sam Hambardzumyan](https://github.com/samhambarcumyan)
+- [Levon Manukyan](https://github.com/Levon229)
